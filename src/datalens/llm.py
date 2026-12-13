@@ -164,7 +164,7 @@ class GeminiLLMClient(LLMClient):
     def __init__(
         self,
         api_key: str | None = None,
-        min_interval_s: float = 1.0,
+        min_interval_s: float = 4.2,
         max_retries: int = 5,
         timeout_ms: int = 30_000,
     ) -> None:

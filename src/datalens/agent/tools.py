@@ -10,6 +10,8 @@ import duckdb
 from pydantic import BaseModel, Field
 
 from datalens.catalog import load_catalog
+from datalens.guardrails.db_guard import execute_safe_sql
+from datalens.guardrails.pii import extract_pii_columns
 from datalens.llm import ToolSpec
 
 
@@ -72,10 +74,15 @@ class ToolDispatcher:
         db_path: Path | str = "data/datalens.duckdb",
         catalog_path: Path | str = "catalog.yaml",
         max_rows: int = 50,
+        max_cells: int = 500,
+        timeout_s: float = 5.0,
     ) -> None:
         self.db_path = Path(db_path)
         self.catalog = load_catalog(catalog_path)
+        self.pii_columns = extract_pii_columns(self.catalog)
         self.max_rows = max_rows
+        self.max_cells = max_cells
+        self.timeout_s = timeout_s
         self.last_rows: list[list[Any]] = []
         self.last_columns: list[str] = []
 
@@ -111,24 +118,17 @@ class ToolDispatcher:
         }
 
     def run_sql(self, sql: str) -> dict[str, Any]:
-        con = self._connect()
-        try:
-            cur = con.execute(sql)
-            columns = [d[0] for d in cur.description] if cur.description else []
-            rows = cur.fetchmany(self.max_rows + 1)
-            truncated = len(rows) > self.max_rows
-            rows = rows[: self.max_rows]
-            serializable = [[_json_safe(v) for v in r] for r in rows]
-            self.last_columns = columns
-            self.last_rows = serializable
-            return {
-                "columns": columns,
-                "row_count": len(serializable),
-                "truncated": truncated,
-                "rows": serializable,
-            }
-        finally:
-            con.close()
+        result = execute_safe_sql(
+            db_path=self.db_path,
+            sql=sql,
+            pii_columns=self.pii_columns,
+            max_rows=self.max_rows,
+            max_cells=self.max_cells,
+            timeout_s=self.timeout_s,
+        )
+        self.last_columns = result["columns"]
+        self.last_rows = result["rows"]
+        return result
 
     def dispatch(self, name: str, arguments: dict[str, Any]) -> str:
         """Validate arguments, run the tool, and return JSON observation string."""
