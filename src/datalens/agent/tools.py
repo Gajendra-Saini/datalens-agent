@@ -15,6 +15,7 @@ from datalens.guardrails.pii import extract_pii_columns
 from datalens.llm import ToolSpec
 from datalens.memory.context_budget import compress_sql_result
 from datalens.retrieval import CatalogIndex
+from datalens.verify.checks import classify_sql_error, verify_sql_result
 
 
 class ListTablesArgs(BaseModel):
@@ -157,13 +158,21 @@ class ToolDispatcher:
         )
         self.last_columns = result["columns"]
         self.last_rows = result["rows"]
+        v_report = verify_sql_result(
+            columns=result["columns"],
+            rows=result["rows"],
+            truncated=result["truncated"],
+        )
         if self.compress_results and len(result["rows"]) > 5:
-            return compress_sql_result(
+            out = compress_sql_result(
                 columns=result["columns"],
                 rows=result["rows"],
                 sample_size=5,
                 total_row_count=result["row_count"],
             )
+            out["verification_warnings"] = v_report.warnings
+            return out
+        result["verification_warnings"] = v_report.warnings
         return result
 
     def dispatch(self, name: str, arguments: dict[str, Any]) -> str:
@@ -183,7 +192,8 @@ class ToolDispatcher:
                 return json.dumps(self.run_sql(args.sql))
             return json.dumps({"error": f"Unknown tool {name!r}."})
         except Exception as exc:
-            return json.dumps({"error": f"{type(exc).__name__}: {exc}"})
+            msg = f"{type(exc).__name__}: {exc}"
+            return json.dumps({"error": msg, "hint": classify_sql_error(msg)})
 
 
 def _json_safe(val: Any) -> Any:
