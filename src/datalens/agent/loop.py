@@ -11,11 +11,15 @@ from datalens.agent.budget import BudgetConfig, BudgetTracker
 from datalens.agent.schemas import AgentRunResult, FinalAnswer, TraceStep
 from datalens.agent.tools import TOOL_SPECS, ToolDispatcher
 from datalens.llm import LLMClient, LLMRequest, Message
+from datalens.memory.context_budget import ContextBudgetManager
+from datalens.memory.definitions import DefinitionStore
+from datalens.memory.session import SessionMemory
 
 AGENT_SYSTEM_PROMPT = """You are DataLens, a careful DuckDB data analyst agent.
 
 Workflow:
-1. Inspect available tables using `list_tables` and `describe_table` before writing SQL.
+1. Prefer `search_catalog` first to find relevant tables and their columns in one step
+   (use `list_tables` or `describe_table` only if you need additional tables).
 2. Write read-only DuckDB SQL (`SELECT` or `WITH`) and run it with `run_sql`.
 3. Check that the result makes sense (non-empty when expected, correct columns and units).
 4. Call `final_answer` with your structured response.
@@ -51,6 +55,9 @@ def run_agent(
     traces_dir: Path | str = "traces",
     turns: list[str] | None = None,
     run_id: str | None = None,
+    session_memory: SessionMemory | None = None,
+    definition_store: DefinitionStore | None = None,
+    max_prompt_tokens: int = 6000,
 ) -> AgentRunResult:
     """Run the plain Python agent loop until final_answer, step limit, or budget limit."""
     rid = run_id or uuid.uuid4().hex[:12]
@@ -64,25 +71,36 @@ def run_agent(
     )
     tracker = BudgetTracker(cfg)
 
-    if turns and len(turns) > 1:
+    if session_memory is not None:
+        mem_ctx = session_memory.format_context()
+        user_content = f"{mem_ctx}\n\nLatest question: {question}" if mem_ctx else question
+    elif turns and len(turns) > 1:
         history = "\n".join(f"Turn {i + 1}: {t}" for i, t in enumerate(turns[:-1]))
         user_content = f"Conversation so far:\n{history}\n\nLatest question: {turns[-1]}"
     else:
         user_content = question
 
+    system_prompt = AGENT_SYSTEM_PROMPT
+    if definition_store is not None:
+        defs_text = definition_store.format_for_prompt()
+        if defs_text:
+            system_prompt = f"{system_prompt}\n\n{defs_text}"
+
     messages: list[Message] = [
-        Message(role="system", content=AGENT_SYSTEM_PROMPT),
+        Message(role="system", content=system_prompt),
         Message(role="user", content=user_content),
     ]
+    ctx_mgr = ContextBudgetManager(max_prompt_tokens=max_prompt_tokens)
 
     total_in = 0
     total_out = 0
     t_start = time.perf_counter()
 
     for step_idx in range(1, cfg.max_steps + 1):
+        fitted_messages = ctx_mgr.fit(messages)
         req = LLMRequest(
             model=model,
-            messages=messages,
+            messages=fitted_messages,
             tools=TOOL_SPECS,
             temperature=0.0,
         )
