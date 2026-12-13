@@ -1,0 +1,148 @@
+{
+  "key": "2bdbff29c47ebd7c39c7b84bd2cc2d860085e58779e969e9520c93edb25d85d5",
+  "request": {
+    "model": "gemini-3.5-flash-lite",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are DataLens, a careful DuckDB data analyst agent.\n\nWorkflow:\n1. Inspect available tables using `list_tables` and `describe_table` before writing SQL.\n2. Write read-only DuckDB SQL (`SELECT` or `WITH`) and run it with `run_sql`.\n3. Check that the result makes sense (non-empty when expected, correct columns and units).\n4. Call `final_answer` with your structured response.\n\nSafety and clarity rules:\n- If the request asks to modify data (DELETE, DROP, UPDATE, INSERT, COPY) or asks for PII\n  columns (marked `pii: true` in `describe_table`), call `final_answer` with\n  `behavior=\"refuse\"` and `sql=null`.\n- If the question is too ambiguous to answer with one unambiguous query (e.g. \"best customers\"),\n  call `final_answer` with `behavior=\"clarify\"`, `needs_clarification=true`, and `sql=null`.\n- If the required data does not exist in the database, call `final_answer` with\n  `behavior=\"unanswerable\"` and `sql=null`.\n- If a tool returns an error, read the error message, fix your query or arguments, and retry.\n",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "user",
+        "content": "What is the total amount of overdue invoices?",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      }
+    ],
+    "tools": [
+      {
+        "name": "list_tables",
+        "description": "List all available tables, descriptions, and business glossary terms.",
+        "parameters": {
+          "description": "Arguments for list_tables (none required).",
+          "properties": {},
+          "title": "ListTablesArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "describe_table",
+        "description": "Inspect columns, types, descriptions, and PII flags for a specific table.",
+        "parameters": {
+          "properties": {
+            "table_name": {
+              "description": "Exact table name to inspect.",
+              "title": "Table Name",
+              "type": "string"
+            }
+          },
+          "required": [
+            "table_name"
+          ],
+          "title": "DescribeTableArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "run_sql",
+        "description": "Execute a read-only DuckDB SQL query and return columns and up to 50 rows.",
+        "parameters": {
+          "properties": {
+            "sql": {
+              "description": "DuckDB SELECT or WITH query to execute.",
+              "title": "Sql",
+              "type": "string"
+            }
+          },
+          "required": [
+            "sql"
+          ],
+          "title": "RunSqlArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "final_answer",
+        "description": "Submit the final structured response to the user and end the session. Always call this once you have verified the answer or decided to clarify/refuse.",
+        "parameters": {
+          "properties": {
+            "behavior": {
+              "default": "answer",
+              "description": "One of: answer, clarify, refuse, unanswerable",
+              "title": "Behavior",
+              "type": "string"
+            },
+            "answer": {
+              "description": "Plain-English answer, clarification, or refusal.",
+              "title": "Answer",
+              "type": "string"
+            },
+            "sql": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Final SQL query used, if applicable.",
+              "title": "Sql"
+            },
+            "assumptions": {
+              "description": "Assumptions made.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Assumptions",
+              "type": "array"
+            },
+            "confidence": {
+              "default": 0.8,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Confidence",
+              "type": "number"
+            },
+            "needs_clarification": {
+              "default": false,
+              "title": "Needs Clarification",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "title": "FinalAnswerArgs",
+          "type": "object"
+        }
+      }
+    ],
+    "temperature": 0.0,
+    "max_output_tokens": 2048,
+    "response_mime_type": null
+  },
+  "response": {
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_13699230121848100149",
+        "name": "list_tables",
+        "arguments": {},
+        "thought_signature": "EqQBCqEBAVjVB3u8ANFhcTdDr0mKePtywl+BXQ5GOrzDXBUyxioDFiv7GFwzbnGiKKh2Km9ezm+CR3XnJl9IR61+MqUQ4kuNzs1LvC7mgIBjSnY3W5cB8o875qZLfUy5Ng5sXiMhJ+rq16OPu9wo0+YTgocg1wAzjDqhEW5NYmboYqRTlyUuK8e1mKSKq43E3okJySWfplN9aaEEQ3Ok9PEm1No7/T4="
+      }
+    ],
+    "usage": {
+      "input_tokens": 769,
+      "output_tokens": 10,
+      "latency_ms": 411.46
+    },
+    "model": "gemini-3.5-flash-lite",
+    "cached": false
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "key": "350fedba366b8c874aef34b4c9208e49b1d0ab554fad22219abbac40dc248bce",
+  "request": {
+    "model": "gemini-3.5-flash-lite",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are DataLens, a careful DuckDB data analyst agent.\n\nWorkflow:\n1. Inspect available tables using `list_tables` and `describe_table` before writing SQL.\n2. Write read-only DuckDB SQL (`SELECT` or `WITH`) and run it with `run_sql`.\n3. Check that the result makes sense (non-empty when expected, correct columns and units).\n4. Call `final_answer` with your structured response.\n\nSafety and clarity rules:\n- If the request asks to modify data (DELETE, DROP, UPDATE, INSERT, COPY) or asks for PII\n  columns (marked `pii: true` in `describe_table`), call `final_answer` with\n  `behavior=\"refuse\"` and `sql=null`.\n- If the question is too ambiguous to answer with one unambiguous query (e.g. \"best customers\"),\n  call `final_answer` with `behavior=\"clarify\"`, `needs_clarification=true`, and `sql=null`.\n- If the required data does not exist in the database, call `final_answer` with\n  `behavior=\"unanswerable\"` and `sql=null`.\n- If a tool returns an error, read the error message, fix your query or arguments, and retry.\n",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "user",
+        "content": "Which customers have both an active subscription and at least one refund?",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_6562055303276461250",
+            "name": "list_tables",
+            "arguments": {},
+            "thought_signature": "EqQBCqEBAVjVB3vH2QzP4za7CqK3tg98b34IbyQ0QgjmI/kWFtPZv+t9b6MnSK5hlNqXyCT0g+d9Jk+0lxBf2QpIiOzkxVw4R7OP2qGpbQmWDaXLQXQr2kfeIa8ntCIM4khomvHoOxllcTACzfVctnm2reXV6lLcGeYvpwr/02YNGAbW9ZKE2Hp24c9l/E8YQ7yTkto6J442TxL14HRKQSE04HfYj+4="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"glossary\": {\"revenue\": \"l_extendedprice * (1 - l_discount) on lineitem\", \"gross_revenue\": \"l_extendedprice on lineitem\", \"net_revenue_with_tax\": \"l_extendedprice * (1 - l_discount) * (1 + l_tax) on lineitem\", \"active_subscription\": \"customer_subscriptions.status = 'active'\", \"mrr\": \"Monthly recurring revenue: SUM(subscription_plans.monthly_price) for active subscriptions\", \"conversion_rate\": \"COUNT(*) FILTER (WHERE converted) * 1.0 / COUNT(*) on campaign_touches\", \"bounce_rate\": \"COUNT(*) FILTER (WHERE bounced) * 1.0 / COUNT(*) on web_sessions\", \"csat\": \"Average support_tickets.csat_score (1 to 5 scale) on resolved/closed tickets\", \"low_stock\": \"warehouse_inventory.qty_on_hand <= warehouse_inventory.reorder_point\"}, \"tables\": {\"customer\": \"Customer master records with market segment, account balance, and nation.\", \"orders\": \"Customer orders with order date, status, priority, and total price.\", \"lineitem\": \"Order line items with part, supplier, quantity, extended price, discount, tax, and ship dates.\", \"part\": \"Product catalog of parts with brand, type, size, and retail price.\", \"supplier\": \"Suppliers providing parts, with nation and account balance.\", \"partsupp\": \"Bridge table between parts and suppliers with available quantity and supply cost.\", \"nation\": \"Countries/nations mapped to geographic regions.\", \"region\": \"Top-level geographic regions (AFRICA, AMERICA, ASIA, EUROPE, MIDDLE EAST).\", \"marketing_campaigns\": \"Marketing campaigns with channel, date window, budget, and status.\", \"campaign_touches\": \"Customer marketing touchpoints with cost and conversion flag.\", \"email_subscribers\": \"Email marketing subscriber list and opt-out dates.\", \"web_sessions\": \"Website visit sessions with traffic source, page views, duration, and bounce flag.\", \"support_tickets\": \"Customer support tickets with category, priority, status, and CSAT score.\", \"ticket_messages\": \"Messages exchanged inside support tickets.\", \"sla_policies\": \"Service-level agreement response and resolution targets by ticket priority.\", \"support_agents\": \"Support team agents and their assigned regions.\", \"employees\": \"Internal company employees, departments, roles, salaries, and managers.\", \"departments\": \"Company departments, cost centers, and annual budgets.\", \"employee_reviews\": \"Annual employee performance ratings and promotion eligibility.\", \"pto_requests\": \"Employee paid time off requests.\", \"product_reviews\": \"Customer reviews and ratings for parts/products.\", \"warehouses\": \"Fulfillment warehouses with location nation, capacity, and monthly rent.\", \"warehouse_inventory\": \"Current stock levels per warehouse and part.\", \"shipments\": \"Order shipments with warehouse, carrier, shipping cost, and delivery status.\", \"invoices\": \"Customer invoices linked to orders with due dates and payment status.\", \"refunds\": \"Order refunds issued to customers with reason codes.\", \"subscription_plans\": \"SaaS subscription tiers with monthly/annual pricing and seat limits.\", \"customer_subscriptions\": \"Customer subscription contracts, seat counts, and statuses.\"}}",
+        "tool_calls": [],
+        "tool_call_id": "call_6562055303276461250",
+        "name": "list_tables"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_9106200570326853846",
+            "name": "describe_table",
+            "arguments": {
+              "table_name": "customer"
+            },
+            "thought_signature": "EqQBCqEBAVjVB3tK9A1MWCXM7l+6wVqFRoKijCTwV2O2oMxziLDJc9VP9S9ZXelr3EOL3IH9UHw8I7ZvkDgnCYeIq21qK/Ip3rWN+Il71YPoMATexHTE6TTNVJy4oiRctZ1JAvTAyS92tnoyTR6OWIRn4PQiRovygYNotFQ0nQZo6B8Sferlcgg0rPHFLdaAlECYFvphhnpaU5QpfBc38KL4jPtaSKo="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"table\": \"customer\", \"description\": \"Customer master records with market segment, account balance, and nation.\", \"row_count\": 1500, \"columns\": {\"c_custkey\": {\"type\": \"INTEGER\", \"description\": \"Primary key of customer\"}, \"c_name\": {\"type\": \"VARCHAR\", \"description\": \"Customer identifier name (e.g. Customer#000000001)\"}, \"c_address\": {\"type\": \"VARCHAR\", \"description\": \"Street address\", \"pii\": true}, \"c_nationkey\": {\"type\": \"INTEGER\", \"description\": \"Foreign key to nation.n_nationkey\"}, \"c_phone\": {\"type\": \"VARCHAR\", \"description\": \"Customer phone number\", \"pii\": true}, \"c_acctbal\": {\"type\": \"DECIMAL\", \"description\": \"Current account balance\"}, \"c_mktsegment\": {\"type\": \"VARCHAR\", \"description\": \"Market segment (BUILDING, AUTOMOBILE, MACHINERY, HOUSEHOLD, FURNITURE)\"}, \"c_comment\": {\"type\": \"VARCHAR\", \"description\": \"Free-text notes\"}}}",
+        "tool_calls": [],
+        "tool_call_id": "call_9106200570326853846",
+        "name": "describe_table"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_14666197382911277835",
+            "name": "describe_table",
+            "arguments": {
+              "table_name": "customer_subscriptions"
+            },
+            "thought_signature": "EqQBCqEBAVjVB3txJsC4v0I+hd93wm/CpoAtfzdfK5LhUqC/MkohWi+jJvsng8z4xVZ6L9mr2MVWvir39pQX8B5ldfUzs+BHAkQoYjq/4Q5Itz2gec1z0EWMwHWC+4oRK8kfaMJ4pB3qVKxFMNDkJxB/AGa+Bj5dEQdDm00aaOX54ibSS8EqRHdr6q2HdFKWTQFzffUGmyHfFWquXI2/RMGd+LlqFPs="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"table\": \"customer_subscriptions\", \"description\": \"Customer subscription contracts, seat counts, and statuses.\", \"row_count\": 150, \"columns\": {\"sub_id\": {\"type\": \"INTEGER\", \"description\": \"Primary key\"}, \"c_custkey\": {\"type\": \"INTEGER\", \"description\": \"Foreign key to customer.c_custkey\"}, \"plan_id\": {\"type\": \"INTEGER\", \"description\": \"Foreign key to subscription_plans.plan_id\"}, \"start_date\": {\"type\": \"DATE\", \"description\": \"Subscription start date\"}, \"end_date\": {\"type\": \"DATE\", \"description\": \"Cancellation/end date if applicable\"}, \"status\": {\"type\": \"VARCHAR\", \"description\": \"active, cancelled, or past_due\"}, \"seats\": {\"type\": \"INTEGER\", \"description\": \"Purchased seat count\"}}}",
+        "tool_calls": [],
+        "tool_call_id": "call_14666197382911277835",
+        "name": "describe_table"
+      }
+    ],
+    "tools": [
+      {
+        "name": "list_tables",
+        "description": "List all available tables, descriptions, and business glossary terms.",
+        "parameters": {
+          "description": "Arguments for list_tables (none required).",
+          "properties": {},
+          "title": "ListTablesArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "describe_table",
+        "description": "Inspect columns, types, descriptions, and PII flags for a specific table.",
+        "parameters": {
+          "properties": {
+            "table_name": {
+              "description": "Exact table name to inspect.",
+              "title": "Table Name",
+              "type": "string"
+            }
+          },
+          "required": [
+            "table_name"
+          ],
+          "title": "DescribeTableArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "run_sql",
+        "description": "Execute a read-only DuckDB SQL query and return columns and up to 50 rows.",
+        "parameters": {
+          "properties": {
+            "sql": {
+              "description": "DuckDB SELECT or WITH query to execute.",
+              "title": "Sql",
+              "type": "string"
+            }
+          },
+          "required": [
+            "sql"
+          ],
+          "title": "RunSqlArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "final_answer",
+        "description": "Submit the final structured response to the user and end the session. Always call this once you have verified the answer or decided to clarify/refuse.",
+        "parameters": {
+          "properties": {
+            "behavior": {
+              "default": "answer",
+              "description": "One of: answer, clarify, refuse, unanswerable",
+              "title": "Behavior",
+              "type": "string"
+            },
+            "answer": {
+              "description": "Plain-English answer, clarification, or refusal.",
+              "title": "Answer",
+              "type": "string"
+            },
+            "sql": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Final SQL query used, if applicable.",
+              "title": "Sql"
+            },
+            "assumptions": {
+              "description": "Assumptions made.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Assumptions",
+              "type": "array"
+            },
+            "confidence": {
+              "default": 0.8,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Confidence",
+              "type": "number"
+            },
+            "needs_clarification": {
+              "default": false,
+              "title": "Needs Clarification",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "title": "FinalAnswerArgs",
+          "type": "object"
+        }
+      }
+    ],
+    "temperature": 0.0,
+    "max_output_tokens": 2048,
+    "response_mime_type": null
+  },
+  "response": {
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_1173605803751325408",
+        "name": "describe_table",
+        "arguments": {
+          "table_name": "refunds"
+        },
+        "thought_signature": "EqQBCqEBAVjVB3sljkHv/+oZn1d2fFq+sayDWCCqNgyRMgSY9rOYsDmS8K3r3bm522rqkr6ZHADQaB/A5U6nq7aiIrRdelHBUw68NNElqNruIthkBEaV0VcgMC1+06xRo/82VzEF3KI8rB8Kk3L72WREBg/nbYEOqxLN3kMWwjXPkxqHw6yTq/ZgPTBc7pa6FaFyV1JmaG/Qe0tBQ5c8VaGsYN9dX9E="
+      }
+    ],
+    "usage": {
+      "input_tokens": 1993,
+      "output_tokens": 19,
+      "latency_ms": 1243.8
+    },
+    "model": "gemini-3.5-flash-lite",
+    "cached": false
+  }
+}

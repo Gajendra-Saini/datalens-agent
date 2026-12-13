@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -20,6 +21,7 @@ class ToolCall(BaseModel):
     id: str
     name: str
     arguments: dict[str, Any] = Field(default_factory=dict)
+    thought_signature: str | None = None
 
 
 class Message(BaseModel):
@@ -164,13 +166,18 @@ class GeminiLLMClient(LLMClient):
         api_key: str | None = None,
         min_interval_s: float = 1.0,
         max_retries: int = 5,
+        timeout_ms: int = 30_000,
     ) -> None:
         from google import genai
+        from google.genai import types
 
         resolved_key = api_key or os.environ.get("GEMINI_API_KEY")
         if not resolved_key:
             raise ValueError("GEMINI_API_KEY is required for GeminiLLMClient.")
-        self._client = genai.Client(api_key=resolved_key)
+        self._client = genai.Client(
+            api_key=resolved_key,
+            http_options=types.HttpOptions(timeout=timeout_ms),
+        )
         self._min_interval_s = min_interval_s
         self._max_retries = max_retries
         self._last_call_ts = 0.0
@@ -194,7 +201,10 @@ class GeminiLLMClient(LLMClient):
                 if msg.content:
                     parts.append(types.Part.from_text(text=msg.content))
                 for tc in msg.tool_calls:
-                    parts.append(types.Part.from_function_call(name=tc.name, args=tc.arguments))
+                    fc_part = types.Part.from_function_call(name=tc.name, args=tc.arguments)
+                    if tc.thought_signature:
+                        fc_part.thought_signature = base64.b64decode(tc.thought_signature)
+                    parts.append(fc_part)
                 contents.append(types.Content(role="model", parts=parts))
             elif msg.role == "tool":
                 contents.append(
@@ -264,11 +274,18 @@ class GeminiLLMClient(LLMClient):
                         text_chunks.append(part.text)
                     fc = getattr(part, "function_call", None)
                     if fc is not None:
+                        sig = getattr(part, "thought_signature", None)
+                        sig_b64 = (
+                            base64.b64encode(sig).decode("ascii")
+                            if isinstance(sig, (bytes, bytearray))
+                            else (sig if isinstance(sig, str) else None)
+                        )
                         tool_calls.append(
                             ToolCall(
                                 id=getattr(fc, "id", None) or f"call_{idx}",
                                 name=fc.name,
                                 arguments=dict(fc.args or {}),
+                                thought_signature=sig_b64,
                             )
                         )
 

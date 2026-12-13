@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections import Counter
 from datetime import date, datetime
@@ -46,13 +47,42 @@ def results_match(
     gold_rows: list[tuple[Any, ...]],
     pred_rows: list[tuple[Any, ...]],
     float_tol: float = 1e-2,
+    allow_extra_columns: bool = True,
 ) -> bool:
-    """Compare two SQL result sets ignoring row order and allowing small numeric differences."""
+    """Compare two SQL result sets ignoring row/column order and allowing extra context columns."""
     if len(gold_rows) != len(pred_rows):
         return False
     if not gold_rows:
         return True
 
+    gold_cols = len(gold_rows[0])
+    pred_cols = len(pred_rows[0])
+
+    if not allow_extra_columns:
+        if gold_cols != pred_cols:
+            return False
+        return _rows_match_exact_cols(gold_rows, pred_rows, float_tol=float_tol)
+
+    if pred_cols < gold_cols or pred_cols > 8:
+        if gold_cols != pred_cols:
+            return False
+        return _rows_match_exact_cols(gold_rows, pred_rows, float_tol=float_tol)
+
+    if gold_cols == pred_cols and _rows_match_exact_cols(gold_rows, pred_rows, float_tol=float_tol):
+        return True
+
+    for col_indices in itertools.permutations(range(pred_cols), gold_cols):
+        projected = [tuple(row[i] for i in col_indices) for row in pred_rows]
+        if _rows_match_exact_cols(gold_rows, projected, float_tol=float_tol):
+            return True
+    return False
+
+
+def _rows_match_exact_cols(
+    gold_rows: list[tuple[Any, ...]],
+    pred_rows: list[tuple[Any, ...]],
+    float_tol: float = 1e-2,
+) -> bool:
     used = [False] * len(pred_rows)
     for g_row in gold_rows:
         matched = False
