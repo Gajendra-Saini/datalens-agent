@@ -21,7 +21,7 @@ def evaluate_baseline(
     llm: LLMClient,
     db_path: Path | str = "data/datalens.duckdb",
     split: str = "dev",
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.5-flash-lite",
 ) -> tuple[list[QuestionResult], Path]:
     """Run baseline on the requested split and save a markdown report."""
     con = duckdb.connect(str(db_path), read_only=True)
@@ -146,7 +146,7 @@ def evaluate_baseline(
 def main() -> int:
     load_dotenv()
     api_key = os.environ.get("GEMINI_API_KEY")
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     cache_dir = os.environ.get("DATALENS_CACHE_DIR", "eval/cache")
     cache_mode = os.environ.get("DATALENS_CACHE_MODE", "record_if_missing")
     db_path = os.environ.get("DATALENS_DB_PATH", "data/datalens.duckdb")

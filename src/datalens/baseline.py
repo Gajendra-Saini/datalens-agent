@@ -51,7 +51,7 @@ def parse_baseline_response(raw_text: str) -> BaselineOutput:
 def run_baseline_question(
     llm: LLMClient,
     question: str,
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.5-flash-lite",
     catalog_path: str = "catalog.yaml",
     turns: list[str] | None = None,
 ) -> tuple[BaselineOutput, LLMResponse]:

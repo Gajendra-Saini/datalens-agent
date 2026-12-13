@@ -51,7 +51,7 @@ class TokenUsage(BaseModel):
 class LLMRequest(BaseModel):
     """Normalized request passed to any LLMClient."""
 
-    model: str = "gemini-2.5-flash"
+    model: str = "gemini-3.5-flash-lite"
     messages: list[Message]
     tools: list[ToolSpec] = Field(default_factory=list)
     temperature: float = 0.0
@@ -159,13 +159,21 @@ class ReplayCacheLLMClient(LLMClient):
 class GeminiLLMClient(LLMClient):
     """Gemini implementation backed by the official google-genai SDK."""
 
-    def __init__(self, api_key: str | None = None) -> None:
+    def __init__(
+        self,
+        api_key: str | None = None,
+        min_interval_s: float = 1.0,
+        max_retries: int = 5,
+    ) -> None:
         from google import genai
 
         resolved_key = api_key or os.environ.get("GEMINI_API_KEY")
         if not resolved_key:
             raise ValueError("GEMINI_API_KEY is required for GeminiLLMClient.")
         self._client = genai.Client(api_key=resolved_key)
+        self._min_interval_s = min_interval_s
+        self._max_retries = max_retries
+        self._last_call_ts = 0.0
 
     def generate(self, request: LLMRequest) -> LLMResponse:
         from google.genai import types
@@ -220,12 +228,30 @@ class GeminiLLMClient(LLMClient):
             ]
             config_kwargs["tools"] = [types.Tool(function_declarations=decls)]
 
-        t0 = time.perf_counter()
-        raw = self._client.models.generate_content(
-            model=request.model,
-            contents=contents,
-            config=types.GenerateContentConfig(**config_kwargs),
-        )
+        from google.genai.errors import ClientError, ServerError
+
+        for attempt in range(self._max_retries + 1):
+            elapsed = time.perf_counter() - self._last_call_ts
+            if self._last_call_ts > 0 and elapsed < self._min_interval_s:
+                time.sleep(self._min_interval_s - elapsed)
+
+            t0 = time.perf_counter()
+            try:
+                raw = self._client.models.generate_content(
+                    model=request.model,
+                    contents=contents,
+                    config=types.GenerateContentConfig(**config_kwargs),
+                )
+                self._last_call_ts = time.perf_counter()
+                break
+            except (ClientError, ServerError) as exc:
+                self._last_call_ts = time.perf_counter()
+                status = getattr(exc, "code", None)
+                is_transient = status in (429, 500, 502, 503, 504) or isinstance(exc, ServerError)
+                if not is_transient or attempt >= self._max_retries:
+                    raise
+                backoff = min(30.0, (2.0**attempt) * 2.0)
+                time.sleep(backoff)
         latency_ms = (time.perf_counter() - t0) * 1000.0
 
         text_chunks: list[str] = []
