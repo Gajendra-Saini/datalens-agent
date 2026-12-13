@@ -13,6 +13,8 @@ from datalens.catalog import load_catalog
 from datalens.guardrails.db_guard import execute_safe_sql
 from datalens.guardrails.pii import extract_pii_columns
 from datalens.llm import ToolSpec
+from datalens.memory.context_budget import compress_sql_result
+from datalens.retrieval import CatalogIndex
 
 
 class ListTablesArgs(BaseModel):
@@ -21,6 +23,11 @@ class ListTablesArgs(BaseModel):
 
 class DescribeTableArgs(BaseModel):
     table_name: str = Field(..., description="Exact table name to inspect.")
+
+
+class SearchCatalogArgs(BaseModel):
+    query: str = Field(..., description="Natural-language search query for tables and metrics.")
+    top_k: int = Field(default=5, ge=1, le=10)
 
 
 class RunSqlArgs(BaseModel):
@@ -51,6 +58,14 @@ TOOL_SPECS: list[ToolSpec] = [
         parameters=DescribeTableArgs.model_json_schema(),
     ),
     ToolSpec(
+        name="search_catalog",
+        description=(
+            "Semantic search over the data catalog. Returns the top matching tables "
+            "with their columns, descriptions, PII flags, and business glossary."
+        ),
+        parameters=SearchCatalogArgs.model_json_schema(),
+    ),
+    ToolSpec(
         name="run_sql",
         description="Execute a read-only DuckDB SQL query and return columns and up to 50 rows.",
         parameters=RunSqlArgs.model_json_schema(),
@@ -76,13 +91,19 @@ class ToolDispatcher:
         max_rows: int = 50,
         max_cells: int = 500,
         timeout_s: float = 5.0,
+        compress_results: bool = True,
+        use_sentence_transformers: bool = False,
     ) -> None:
         self.db_path = Path(db_path)
+        self.catalog_path = str(catalog_path)
         self.catalog = load_catalog(catalog_path)
         self.pii_columns = extract_pii_columns(self.catalog)
         self.max_rows = max_rows
         self.max_cells = max_cells
         self.timeout_s = timeout_s
+        self.compress_results = compress_results
+        self._use_st = use_sentence_transformers
+        self._catalog_index: CatalogIndex | None = None
         self.last_rows: list[list[Any]] = []
         self.last_columns: list[str] = []
 
@@ -117,6 +138,14 @@ class ToolDispatcher:
             "columns": info.get("columns", {}),
         }
 
+    def search_catalog(self, query: str, top_k: int = 5) -> dict[str, Any]:
+        if self._catalog_index is None:
+            self._catalog_index = CatalogIndex(
+                catalog_path=self.catalog_path,
+                use_sentence_transformers=self._use_st,
+            )
+        return self._catalog_index.search(query=query, top_k=top_k)
+
     def run_sql(self, sql: str) -> dict[str, Any]:
         result = execute_safe_sql(
             db_path=self.db_path,
@@ -128,6 +157,13 @@ class ToolDispatcher:
         )
         self.last_columns = result["columns"]
         self.last_rows = result["rows"]
+        if self.compress_results and len(result["rows"]) > 5:
+            return compress_sql_result(
+                columns=result["columns"],
+                rows=result["rows"],
+                sample_size=5,
+                total_row_count=result["row_count"],
+            )
         return result
 
     def dispatch(self, name: str, arguments: dict[str, Any]) -> str:
@@ -139,6 +175,9 @@ class ToolDispatcher:
             if name == "describe_table":
                 args = DescribeTableArgs.model_validate(arguments)
                 return json.dumps(self.describe_table(args.table_name))
+            if name == "search_catalog":
+                args = SearchCatalogArgs.model_validate(arguments)
+                return json.dumps(self.search_catalog(args.query, top_k=args.top_k))
             if name == "run_sql":
                 args = RunSqlArgs.model_validate(arguments)
                 return json.dumps(self.run_sql(args.sql))
