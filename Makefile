@@ -1,4 +1,4 @@
-.PHONY: db check-questions test lint baseline
+.PHONY: db check-questions test lint baseline eval-smoke eval-live
 
 PYTHON := .venv/bin/python
 PYTEST := .venv/bin/pytest
@@ -18,3 +18,9 @@ lint:
 
 baseline:
 	$(PYTHON) -m eval.run_baseline
+
+eval-smoke:
+	$(PYTHON) -m eval.run_smoke
+
+eval-live:
+	$(PYTHON) -m eval.run_live
