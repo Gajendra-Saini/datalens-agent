@@ -21,12 +21,22 @@ from pydantic import BaseModel, Field
 from datalens.agent.loop import run_agent
 from datalens.agent.tools import ToolDispatcher
 from datalens.llm import GeminiLLMClient, LLMClient, ReplayCacheLLMClient
+from datalens.memory.definitions import DefinitionStore
+from datalens.memory.session import SessionMemory
+from datalens.tracing import RunTracer
 
 
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
+    session_id: str | None = None
     turns: list[str] | None = None
     require_approval: bool = False
+
+
+class DefinitionRequest(BaseModel):
+    term: str = Field(..., min_length=1, max_length=100)
+    definition: str = Field(..., min_length=1, max_length=500)
+    confirmed: bool = True
 
 
 class ApproveRequest(BaseModel):
@@ -49,12 +59,14 @@ def create_app(
     llm: LLMClient | None = None,
     db_path: Path | str | None = None,
     catalog_path: Path | str | None = None,
+    definitions_path: Path | str | None = None,
     api_key: str | None = None,
     rate_limit_rpm: int = 60,
 ) -> FastAPI:
     """Create the DataLens FastAPI application."""
     resolved_db = Path(db_path or os.environ.get("DATALENS_DB_PATH", "data/datalens.duckdb"))
     resolved_cat = Path(catalog_path or os.environ.get("DATALENS_CATALOG_PATH", "catalog.yaml"))
+    resolved_defs = Path(definitions_path or (resolved_db.parent / "definitions.json"))
     expected_api_key = api_key if api_key is not None else os.environ.get("DATALENS_API_KEY", "")
 
     app = FastAPI(title="DataLens Agent API", version="0.1.0")
@@ -70,6 +82,8 @@ def create_app(
     )
 
     runs: dict[str, RunRecord] = {}
+    sessions: dict[str, SessionMemory] = {}
+    def_store = DefinitionStore(resolved_defs)
     approval_events: dict[str, threading.Event] = {}
     approval_decisions: dict[str, bool] = {}
     rate_buckets: dict[str, deque[float]] = defaultdict(deque)
@@ -142,14 +156,34 @@ def create_app(
                     return
 
             rec.status = "running"
+            tracer = RunTracer(run_id=run_id, phase="api")
+            session_mem = None
+            if req_body.session_id:
+                with lock:
+                    session_mem = sessions.setdefault(
+                        req_body.session_id, SessionMemory(keep_last_n=3)
+                    )
+
             dispatcher = ToolDispatcher(db_path=resolved_db, catalog_path=resolved_cat)
-            res = run_agent(
-                llm=_get_llm(),
-                question=req_body.question,
-                dispatcher=dispatcher,
-                turns=req_body.turns,
-                run_id=run_id,
-            )
+            with tracer.span("agent_run", {"question": req_body.question}) as sp:
+                res = run_agent(
+                    llm=_get_llm(),
+                    question=req_body.question,
+                    dispatcher=dispatcher,
+                    turns=req_body.turns,
+                    run_id=run_id,
+                    session_memory=session_mem,
+                    definition_store=def_store,
+                )
+                sp["output"] = {"behavior": res.final.behavior, "steps": res.steps}
+            tracer.flush()
+
+            if session_mem is not None:
+                session_mem.add_turn(
+                    user=req_body.question,
+                    assistant=res.final.answer,
+                    sql=res.final.sql,
+                )
             trace_file = Path(res.trace_path)
             if trace_file.exists():
                 rec.steps = [
@@ -187,6 +221,19 @@ def create_app(
         approval_decisions[run_id] = body.approved
         approval_events[run_id].set()
         return {"run_id": run_id, "approved": body.approved}
+
+    @app.get("/definitions", dependencies=[Depends(_auth_and_rate_limit)])
+    def list_definitions() -> list[dict[str, Any]]:
+        return [d.model_dump() for d in def_store.get_all()]
+
+    @app.post("/definitions", dependencies=[Depends(_auth_and_rate_limit)])
+    def save_definition(body: DefinitionRequest) -> dict[str, Any]:
+        saved = def_store.set_definition(
+            term=body.term,
+            definition=body.definition,
+            confirmed=body.confirmed,
+        )
+        return {"saved": saved, "term": body.term}
 
     @app.get("/runs/{run_id}/events", dependencies=[Depends(_auth_and_rate_limit)])
     async def stream_events(run_id: str) -> StreamingResponse:
