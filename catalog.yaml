@@ -1,0 +1,319 @@
+version: 1
+database: datalens.duckdb
+glossary:
+  revenue: "l_extendedprice * (1 - l_discount) on lineitem"
+  gross_revenue: "l_extendedprice on lineitem"
+  net_revenue_with_tax: "l_extendedprice * (1 - l_discount) * (1 + l_tax) on lineitem"
+  active_subscription: "customer_subscriptions.status = 'active'"
+  mrr: "Monthly recurring revenue: SUM(subscription_plans.monthly_price) for active subscriptions"
+  conversion_rate: "COUNT(*) FILTER (WHERE converted) * 1.0 / COUNT(*) on campaign_touches"
+  bounce_rate: "COUNT(*) FILTER (WHERE bounced) * 1.0 / COUNT(*) on web_sessions"
+  csat: "Average support_tickets.csat_score (1 to 5 scale) on resolved/closed tickets"
+  low_stock: "warehouse_inventory.qty_on_hand <= warehouse_inventory.reorder_point"
+
+tables:
+  # --- TPC-H Core Tables (8) ---
+  customer:
+    description: "Customer master records with market segment, account balance, and nation."
+    columns:
+      c_custkey: { type: INTEGER, description: "Primary key of customer" }
+      c_name: { type: VARCHAR, description: "Customer identifier name (e.g. Customer#000000001)" }
+      c_address: { type: VARCHAR, description: "Street address", pii: true }
+      c_nationkey: { type: INTEGER, description: "Foreign key to nation.n_nationkey" }
+      c_phone: { type: VARCHAR, description: "Customer phone number", pii: true }
+      c_acctbal: { type: DECIMAL, description: "Current account balance" }
+      c_mktsegment: { type: VARCHAR, description: "Market segment (BUILDING, AUTOMOBILE, MACHINERY, HOUSEHOLD, FURNITURE)" }
+      c_comment: { type: VARCHAR, description: "Free-text notes" }
+
+  orders:
+    description: "Customer orders with order date, status, priority, and total price."
+    columns:
+      o_orderkey: { type: INTEGER, description: "Primary key of order" }
+      o_custkey: { type: INTEGER, description: "Foreign key to customer.c_custkey" }
+      o_orderstatus: { type: VARCHAR, description: "Order status: F (fulfilled), O (open), P (partial)" }
+      o_totalprice: { type: DECIMAL, description: "Total order price" }
+      o_orderdate: { type: DATE, description: "Date the order was placed" }
+      o_orderpriority: { type: VARCHAR, description: "Priority level (1-URGENT through 5-LOW)" }
+      o_clerk: { type: VARCHAR, description: "Clerk who processed the order" }
+      o_shippriority: { type: INTEGER, description: "Shipping priority code" }
+      o_comment: { type: VARCHAR, description: "Free-text order notes" }
+
+  lineitem:
+    description: "Order line items with part, supplier, quantity, extended price, discount, tax, and ship dates."
+    columns:
+      l_orderkey: { type: INTEGER, description: "Foreign key to orders.o_orderkey" }
+      l_partkey: { type: INTEGER, description: "Foreign key to part.p_partkey" }
+      l_suppkey: { type: INTEGER, description: "Foreign key to supplier.s_suppkey" }
+      l_linenumber: { type: INTEGER, description: "Line item sequence number within order" }
+      l_quantity: { type: DECIMAL, description: "Quantity ordered" }
+      l_extendedprice: { type: DECIMAL, description: "Gross price before discount" }
+      l_discount: { type: DECIMAL, description: "Discount fraction (0.00 to 0.10)" }
+      l_tax: { type: DECIMAL, description: "Tax fraction" }
+      l_returnflag: { type: VARCHAR, description: "Return flag: R (returned), A (accepted), N (none)" }
+      l_linestatus: { type: VARCHAR, description: "Line status: O (open), F (fulfilled)" }
+      l_shipdate: { type: DATE, description: "Date item shipped" }
+      l_commitdate: { type: DATE, description: "Promised delivery date" }
+      l_receiptdate: { type: DATE, description: "Actual receipt date" }
+      l_shipinstruct: { type: VARCHAR, description: "Shipping instructions" }
+      l_shipmode: { type: VARCHAR, description: "Shipping mode (AIR, RAIL, SHIP, TRUCK, MAIL, FOB, REG AIR)" }
+      l_comment: { type: VARCHAR, description: "Free-text line notes" }
+
+  part:
+    description: "Product catalog of parts with brand, type, size, and retail price."
+    columns:
+      p_partkey: { type: INTEGER, description: "Primary key of part" }
+      p_name: { type: VARCHAR, description: "Part name" }
+      p_mfgr: { type: VARCHAR, description: "Manufacturer" }
+      p_brand: { type: VARCHAR, description: "Brand code" }
+      p_type: { type: VARCHAR, description: "Part type/material" }
+      p_size: { type: INTEGER, description: "Part size" }
+      p_container: { type: VARCHAR, description: "Packaging container" }
+      p_retailprice: { type: DECIMAL, description: "Retail price" }
+      p_comment: { type: VARCHAR, description: "Free-text notes" }
+
+  supplier:
+    description: "Suppliers providing parts, with nation and account balance."
+    columns:
+      s_suppkey: { type: INTEGER, description: "Primary key of supplier" }
+      s_name: { type: VARCHAR, description: "Supplier name" }
+      s_address: { type: VARCHAR, description: "Supplier address", pii: true }
+      s_nationkey: { type: INTEGER, description: "Foreign key to nation.n_nationkey" }
+      s_phone: { type: VARCHAR, description: "Supplier phone", pii: true }
+      s_acctbal: { type: DECIMAL, description: "Supplier account balance" }
+      s_comment: { type: VARCHAR, description: "Free-text notes" }
+
+  partsupp:
+    description: "Bridge table between parts and suppliers with available quantity and supply cost."
+    columns:
+      ps_partkey: { type: INTEGER, description: "Foreign key to part.p_partkey" }
+      ps_suppkey: { type: INTEGER, description: "Foreign key to supplier.s_suppkey" }
+      ps_availqty: { type: INTEGER, description: "Available quantity" }
+      ps_supplycost: { type: DECIMAL, description: "Unit supply cost" }
+      ps_comment: { type: VARCHAR, description: "Free-text notes" }
+
+  nation:
+    description: "Countries/nations mapped to geographic regions."
+    columns:
+      n_nationkey: { type: INTEGER, description: "Primary key of nation" }
+      n_name: { type: VARCHAR, description: "Nation name (e.g. UNITED STATES, GERMANY, INDIA)" }
+      n_regionkey: { type: INTEGER, description: "Foreign key to region.r_regionkey" }
+      n_comment: { type: VARCHAR, description: "Notes" }
+
+  region:
+    description: "Top-level geographic regions (AFRICA, AMERICA, ASIA, EUROPE, MIDDLE EAST)."
+    columns:
+      r_regionkey: { type: INTEGER, description: "Primary key of region" }
+      r_name: { type: VARCHAR, description: "Region name" }
+      r_comment: { type: VARCHAR, description: "Notes" }
+
+  # --- Synthetic Marketing Tables (4) ---
+  marketing_campaigns:
+    description: "Marketing campaigns with channel, date window, budget, and status."
+    columns:
+      campaign_id: { type: INTEGER, description: "Primary key" }
+      name: { type: VARCHAR, description: "Campaign name" }
+      channel: { type: VARCHAR, description: "Channel (email, paid_search, social, webinar, partner)" }
+      start_date: { type: DATE, description: "Campaign start date" }
+      end_date: { type: DATE, description: "Campaign end date" }
+      budget: { type: DOUBLE, description: "Allocated budget in USD" }
+      status: { type: VARCHAR, description: "completed, active, or paused" }
+
+  campaign_touches:
+    description: "Customer marketing touchpoints with cost and conversion flag."
+    columns:
+      touch_id: { type: INTEGER, description: "Primary key" }
+      campaign_id: { type: INTEGER, description: "Foreign key to marketing_campaigns.campaign_id" }
+      c_custkey: { type: INTEGER, description: "Foreign key to customer.c_custkey" }
+      touch_date: { type: DATE, description: "Date of touch" }
+      channel: { type: VARCHAR, description: "Marketing channel" }
+      cost: { type: DOUBLE, description: "Cost of touch in USD" }
+      converted: { type: BOOLEAN, description: "Whether the touch converted" }
+
+  email_subscribers:
+    description: "Email marketing subscriber list and opt-out dates."
+    columns:
+      subscriber_id: { type: INTEGER, description: "Primary key" }
+      c_custkey: { type: INTEGER, description: "Foreign key to customer.c_custkey" }
+      email: { type: VARCHAR, description: "Subscriber email address", pii: true }
+      subscribed_at: { type: DATE, description: "Subscription date" }
+      unsubscribed_at: { type: DATE, description: "Unsubscribe date if opted out" }
+      segment: { type: VARCHAR, description: "enterprise, smb, mid_market, newsletter_only" }
+
+  web_sessions:
+    description: "Website visit sessions with traffic source, page views, duration, and bounce flag."
+    columns:
+      session_id: { type: INTEGER, description: "Primary key" }
+      c_custkey: { type: INTEGER, description: "Optional foreign key to customer.c_custkey" }
+      session_date: { type: DATE, description: "Date of session" }
+      source: { type: VARCHAR, description: "Traffic source (google, linkedin, direct)" }
+      medium: { type: VARCHAR, description: "Traffic medium (cpc, organic, social, none)" }
+      page_views: { type: INTEGER, description: "Number of pages viewed" }
+      duration_sec: { type: INTEGER, description: "Session duration in seconds" }
+      bounced: { type: BOOLEAN, description: "Single-page bounce indicator" }
+
+  # --- Synthetic Support Tables (4) ---
+  support_tickets:
+    description: "Customer support tickets with category, priority, status, and CSAT score."
+    columns:
+      ticket_id: { type: INTEGER, description: "Primary key" }
+      c_custkey: { type: INTEGER, description: "Foreign key to customer.c_custkey" }
+      o_orderkey: { type: INTEGER, description: "Foreign key to orders.o_orderkey" }
+      created_at: { type: TIMESTAMP, description: "Ticket creation timestamp" }
+      resolved_at: { type: TIMESTAMP, description: "Ticket resolution timestamp" }
+      category: { type: VARCHAR, description: "billing, shipping_delay, damaged_item, account_access, returns" }
+      priority: { type: VARCHAR, description: "low, medium, high, urgent" }
+      status: { type: VARCHAR, description: "closed, resolved, open, pending" }
+      csat_score: { type: INTEGER, description: "Customer satisfaction rating (1-5)" }
+
+  ticket_messages:
+    description: "Messages exchanged inside support tickets."
+    columns:
+      message_id: { type: INTEGER, description: "Primary key" }
+      ticket_id: { type: INTEGER, description: "Foreign key to support_tickets.ticket_id" }
+      sender_role: { type: VARCHAR, description: "customer or agent" }
+      sent_at: { type: TIMESTAMP, description: "Timestamp sent" }
+      word_count: { type: INTEGER, description: "Message word count" }
+      body: { type: VARCHAR, description: "Message text" }
+
+  sla_policies:
+    description: "Service-level agreement response and resolution targets by ticket priority."
+    columns:
+      policy_id: { type: INTEGER, description: "Primary key" }
+      priority: { type: VARCHAR, description: "Priority level" }
+      first_response_hours: { type: INTEGER, description: "Target hours to first response" }
+      resolution_hours: { type: INTEGER, description: "Target hours to resolution" }
+
+  support_agents:
+    description: "Support team agents and their assigned regions."
+    columns:
+      agent_id: { type: INTEGER, description: "Primary key" }
+      full_name: { type: VARCHAR, description: "Agent full name", pii: true }
+      team: { type: VARCHAR, description: "tier1, tier2, or billing" }
+      hire_date: { type: DATE, description: "Hire date" }
+      r_regionkey: { type: INTEGER, description: "Foreign key to region.r_regionkey" }
+
+  # --- Synthetic HR Tables (4) ---
+  employees:
+    description: "Internal company employees, departments, roles, salaries, and managers."
+    columns:
+      emp_id: { type: INTEGER, description: "Primary key" }
+      full_name: { type: VARCHAR, description: "Employee full name", pii: true }
+      email: { type: VARCHAR, description: "Employee email address", pii: true }
+      department: { type: VARCHAR, description: "Department name" }
+      role_title: { type: VARCHAR, description: "Job title" }
+      hire_date: { type: DATE, description: "Hire date" }
+      salary: { type: DOUBLE, description: "Annual salary in USD", pii: true }
+      manager_id: { type: INTEGER, description: "Self-referencing emp_id of manager" }
+      n_nationkey: { type: INTEGER, description: "Foreign key to nation.n_nationkey" }
+
+  departments:
+    description: "Company departments, cost centers, and annual budgets."
+    columns:
+      dept_id: { type: INTEGER, description: "Primary key" }
+      dept_name: { type: VARCHAR, description: "Department name" }
+      cost_center: { type: VARCHAR, description: "Cost center code" }
+      head_emp_id: { type: INTEGER, description: "Foreign key to employees.emp_id" }
+      annual_budget: { type: DOUBLE, description: "Annual department budget in USD" }
+
+  employee_reviews:
+    description: "Annual employee performance ratings and promotion eligibility."
+    columns:
+      review_id: { type: INTEGER, description: "Primary key" }
+      emp_id: { type: INTEGER, description: "Foreign key to employees.emp_id" }
+      review_year: { type: INTEGER, description: "Year of review" }
+      rating: { type: INTEGER, description: "Performance rating (1-5)" }
+      promotion_eligible: { type: BOOLEAN, description: "Promotion eligibility flag" }
+
+  pto_requests:
+    description: "Employee paid time off requests."
+    columns:
+      pto_id: { type: INTEGER, description: "Primary key" }
+      emp_id: { type: INTEGER, description: "Foreign key to employees.emp_id" }
+      start_date: { type: DATE, description: "Start date of leave" }
+      days_taken: { type: INTEGER, description: "Number of days" }
+      leave_type: { type: VARCHAR, description: "vacation, sick, or personal" }
+      approved: { type: BOOLEAN, description: "Approval status" }
+
+  # --- Synthetic Product & Inventory Tables (4) ---
+  product_reviews:
+    description: "Customer reviews and ratings for parts/products."
+    columns:
+      review_id: { type: INTEGER, description: "Primary key" }
+      p_partkey: { type: INTEGER, description: "Foreign key to part.p_partkey" }
+      c_custkey: { type: INTEGER, description: "Foreign key to customer.c_custkey" }
+      rating: { type: INTEGER, description: "Star rating (1-5)" }
+      review_date: { type: DATE, description: "Date posted" }
+      verified_purchase: { type: BOOLEAN, description: "Verified purchase flag" }
+      review_text: { type: VARCHAR, description: "Review body" }
+
+  warehouses:
+    description: "Fulfillment warehouses with location nation, capacity, and monthly rent."
+    columns:
+      warehouse_id: { type: INTEGER, description: "Primary key" }
+      name: { type: VARCHAR, description: "Warehouse name" }
+      n_nationkey: { type: INTEGER, description: "Foreign key to nation.n_nationkey" }
+      capacity_units: { type: INTEGER, description: "Storage capacity in units" }
+      monthly_rent: { type: DOUBLE, description: "Monthly rent in USD" }
+
+  warehouse_inventory:
+    description: "Current stock levels per warehouse and part."
+    columns:
+      warehouse_id: { type: INTEGER, description: "Foreign key to warehouses.warehouse_id" }
+      p_partkey: { type: INTEGER, description: "Foreign key to part.p_partkey" }
+      qty_on_hand: { type: INTEGER, description: "Units currently in stock" }
+      reorder_point: { type: INTEGER, description: "Threshold for reordering" }
+      last_restocked: { type: DATE, description: "Date last restocked" }
+
+  shipments:
+    description: "Order shipments with warehouse, carrier, shipping cost, and delivery status."
+    columns:
+      shipment_id: { type: INTEGER, description: "Primary key" }
+      o_orderkey: { type: INTEGER, description: "Foreign key to orders.o_orderkey" }
+      warehouse_id: { type: INTEGER, description: "Foreign key to warehouses.warehouse_id" }
+      carrier: { type: VARCHAR, description: "Carrier name (FedEx, UPS, DHL, Maersk)" }
+      shipped_date: { type: DATE, description: "Date shipped" }
+      delivered_date: { type: DATE, description: "Date delivered" }
+      shipping_cost: { type: DOUBLE, description: "Shipping cost in USD" }
+      status: { type: VARCHAR, description: "delivered, in_transit, or delayed" }
+
+  # --- Synthetic Finance & Subscriptions Tables (4) ---
+  invoices:
+    description: "Customer invoices linked to orders with due dates and payment status."
+    columns:
+      invoice_id: { type: INTEGER, description: "Primary key" }
+      o_orderkey: { type: INTEGER, description: "Foreign key to orders.o_orderkey" }
+      issued_date: { type: DATE, description: "Invoice issue date" }
+      due_date: { type: DATE, description: "Payment due date" }
+      paid_date: { type: DATE, description: "Actual payment date" }
+      amount_due: { type: DOUBLE, description: "Invoice amount" }
+      status: { type: VARCHAR, description: "paid, overdue, or pending" }
+
+  refunds:
+    description: "Order refunds issued to customers with reason codes."
+    columns:
+      refund_id: { type: INTEGER, description: "Primary key" }
+      o_orderkey: { type: INTEGER, description: "Foreign key to orders.o_orderkey" }
+      c_custkey: { type: INTEGER, description: "Foreign key to customer.c_custkey" }
+      refund_date: { type: DATE, description: "Date refund was issued" }
+      amount: { type: DOUBLE, description: "Refund amount in USD" }
+      reason: { type: VARCHAR, description: "defective, late_delivery, wrong_item, customer_changed_mind" }
+
+  subscription_plans:
+    description: "SaaS subscription tiers with monthly/annual pricing and seat limits."
+    columns:
+      plan_id: { type: INTEGER, description: "Primary key" }
+      plan_name: { type: VARCHAR, description: "Starter, Growth, or Enterprise" }
+      monthly_price: { type: DOUBLE, description: "Monthly price in USD" }
+      annual_price: { type: DOUBLE, description: "Annual price in USD" }
+      max_seats: { type: INTEGER, description: "Maximum seats included" }
+
+  customer_subscriptions:
+    description: "Customer subscription contracts, seat counts, and statuses."
+    columns:
+      sub_id: { type: INTEGER, description: "Primary key" }
+      c_custkey: { type: INTEGER, description: "Foreign key to customer.c_custkey" }
+      plan_id: { type: INTEGER, description: "Foreign key to subscription_plans.plan_id" }
+      start_date: { type: DATE, description: "Subscription start date" }
+      end_date: { type: DATE, description: "Cancellation/end date if applicable" }
+      status: { type: VARCHAR, description: "active, cancelled, or past_due" }
+      seats: { type: INTEGER, description: "Purchased seat count" }
