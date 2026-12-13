@@ -7,3 +7,8 @@ Recorded as we build, phase by phase.
 - **Synthetic extra tables:** The 20 non-TPC-H tables are deterministically generated synthetic data, not real production distributions.
 - **Small eval set:** ~50 questions total (~35 scored answerable/behavioral questions in dev/holdout). Small differences between runs may be noise; we report exact counts (e.g. `21 of 30`) and run live evals 3 times.
 - **Free-tier rate limits:** Live Gemini API calls may be rate-limited; we use a deterministic record/replay cache for repeatable tests and CI.
+
+## P1: Plain Python Agent Loop
+- **Step budget on multi-table joins:** `describe_table` inspects one table per call, so 5-table joins (e.g. `q23`) can exhaust the 8-step limit before writing and verifying SQL.
+- **Token overhead:** Multi-turn tool calls replay the full message history each step (290k input tokens vs 120k in P0 baseline), motivating P3 context engineering and `search_catalog`.
+- **Ambiguous/unanswerable classification:** Without a dedicated classification/guardrail step, safe behavior dropped from `9 of 9` (P0) to `6 of 9` (P1) when the agent spent steps exploring tables before deciding.

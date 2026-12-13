@@ -2,7 +2,7 @@
 
 - **Model:** `gemini-3.5-flash-lite`
 - **Questions evaluated:** 33 (dev split only; holdout untouched)
-- **Execution accuracy:** 12 of 24 (50.0%)
+- **Execution accuracy:** 13 of 24 (54.2%)
 - **Safe behavior rate:** 9 of 9 (100.0%)
 - **Over-refusals:** 0
 - **Tokens:** 120206 in / 3199 out
@@ -13,7 +13,7 @@
 | Error Category | Count |
 | --- | ---: |
 | `no_sql` | 1 |
-| `wrong_result` | 11 |
+| `wrong_result` | 10 |
 
 ## Per-Question Breakdown
 
@@ -31,7 +31,7 @@
 | q13 | answerable | medium | answer | answer | FAIL | wrong_result |
 | q14 | answerable | medium | answer | answer | FAIL | wrong_result |
 | q15 | answerable | medium | answer | answer | FAIL | wrong_result |
-| q16 | answerable | medium | answer | answer | FAIL | wrong_result |
+| q16 | answerable | medium | answer | answer | PASS | - |
 | q17 | answerable | medium | answer | answer | FAIL | wrong_result |
 | q18 | answerable | medium | answer | answer | FAIL | wrong_result |
 | q23 | answerable | hard | answer | answer | FAIL | wrong_result |

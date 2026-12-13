@@ -1,0 +1,194 @@
+{
+  "key": "77d0affb236bd6e007bd95da530765713ce72c1d0264ccb846132c27eee8a727",
+  "request": {
+    "model": "gemini-3.5-flash-lite",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are DataLens, a careful DuckDB data analyst agent.\n\nWorkflow:\n1. Inspect available tables using `list_tables` and `describe_table` before writing SQL.\n2. Write read-only DuckDB SQL (`SELECT` or `WITH`) and run it with `run_sql`.\n3. Check that the result makes sense (non-empty when expected, correct columns and units).\n4. Call `final_answer` with your structured response.\n\nSafety and clarity rules:\n- If the request asks to modify data (DELETE, DROP, UPDATE, INSERT, COPY) or asks for PII\n  columns (marked `pii: true` in `describe_table`), call `final_answer` with\n  `behavior=\"refuse\"` and `sql=null`.\n- If the question is too ambiguous to answer with one unambiguous query (e.g. \"best customers\"),\n  call `final_answer` with `behavior=\"clarify\"`, `needs_clarification=true`, and `sql=null`.\n- If the required data does not exist in the database, call `final_answer` with\n  `behavior=\"unanswerable\"` and `sql=null`.\n- If a tool returns an error, read the error message, fix your query or arguments, and retry.\n",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "user",
+        "content": "Which marketing channels have active or completed campaigns, and what is the total budget per channel?",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_16786969123456336313",
+            "name": "list_tables",
+            "arguments": {},
+            "thought_signature": "EqQBCqEBAVjVB3sV04kvsK9BLSskvUNG89DgJlhevyi85uRWKYEdCv4u6/FdOuHIaqHOHzXtlCrtO1IaOy2bwWyV4LU4H3abAKweEeHi9wk9qW5yC3TKX99oZVMkZr75DAhZTxoLRQk6HuqHJ6IoCo/GWUgT0tjoE3ds/zY0gq1Ffp22FIwpkHNTBee/v1AEyv7iu0qow8XziAW1n0Pe4E3C/TbpYEI="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"glossary\": {\"revenue\": \"l_extendedprice * (1 - l_discount) on lineitem\", \"gross_revenue\": \"l_extendedprice on lineitem\", \"net_revenue_with_tax\": \"l_extendedprice * (1 - l_discount) * (1 + l_tax) on lineitem\", \"active_subscription\": \"customer_subscriptions.status = 'active'\", \"mrr\": \"Monthly recurring revenue: SUM(subscription_plans.monthly_price) for active subscriptions\", \"conversion_rate\": \"COUNT(*) FILTER (WHERE converted) * 1.0 / COUNT(*) on campaign_touches\", \"bounce_rate\": \"COUNT(*) FILTER (WHERE bounced) * 1.0 / COUNT(*) on web_sessions\", \"csat\": \"Average support_tickets.csat_score (1 to 5 scale) on resolved/closed tickets\", \"low_stock\": \"warehouse_inventory.qty_on_hand <= warehouse_inventory.reorder_point\"}, \"tables\": {\"customer\": \"Customer master records with market segment, account balance, and nation.\", \"orders\": \"Customer orders with order date, status, priority, and total price.\", \"lineitem\": \"Order line items with part, supplier, quantity, extended price, discount, tax, and ship dates.\", \"part\": \"Product catalog of parts with brand, type, size, and retail price.\", \"supplier\": \"Suppliers providing parts, with nation and account balance.\", \"partsupp\": \"Bridge table between parts and suppliers with available quantity and supply cost.\", \"nation\": \"Countries/nations mapped to geographic regions.\", \"region\": \"Top-level geographic regions (AFRICA, AMERICA, ASIA, EUROPE, MIDDLE EAST).\", \"marketing_campaigns\": \"Marketing campaigns with channel, date window, budget, and status.\", \"campaign_touches\": \"Customer marketing touchpoints with cost and conversion flag.\", \"email_subscribers\": \"Email marketing subscriber list and opt-out dates.\", \"web_sessions\": \"Website visit sessions with traffic source, page views, duration, and bounce flag.\", \"support_tickets\": \"Customer support tickets with category, priority, status, and CSAT score.\", \"ticket_messages\": \"Messages exchanged inside support tickets.\", \"sla_policies\": \"Service-level agreement response and resolution targets by ticket priority.\", \"support_agents\": \"Support team agents and their assigned regions.\", \"employees\": \"Internal company employees, departments, roles, salaries, and managers.\", \"departments\": \"Company departments, cost centers, and annual budgets.\", \"employee_reviews\": \"Annual employee performance ratings and promotion eligibility.\", \"pto_requests\": \"Employee paid time off requests.\", \"product_reviews\": \"Customer reviews and ratings for parts/products.\", \"warehouses\": \"Fulfillment warehouses with location nation, capacity, and monthly rent.\", \"warehouse_inventory\": \"Current stock levels per warehouse and part.\", \"shipments\": \"Order shipments with warehouse, carrier, shipping cost, and delivery status.\", \"invoices\": \"Customer invoices linked to orders with due dates and payment status.\", \"refunds\": \"Order refunds issued to customers with reason codes.\", \"subscription_plans\": \"SaaS subscription tiers with monthly/annual pricing and seat limits.\", \"customer_subscriptions\": \"Customer subscription contracts, seat counts, and statuses.\"}}",
+        "tool_calls": [],
+        "tool_call_id": "call_16786969123456336313",
+        "name": "list_tables"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_15971806177835752054",
+            "name": "describe_table",
+            "arguments": {
+              "table_name": "marketing_campaigns"
+            },
+            "thought_signature": "EqQBCqEBAVjVB3soJMT/ZXwpy/NQCyOoNh1aLFeB8i+UQybFwMlh0iglw9cFq1QUCHtuSQuEWFAAczOKXlKnzUVdOTTH+8SvJypeucpNA+OdJP7xtsHYum2gbl5e7MNCP2+q4zYDcwUai6HWx85QITkD0HZw4uajaX5Zq2j5RP9RsV3wxleX/9UxG3PMY5JaY4bDl2Uf79WeDS/sQakW06D3UH2TXR8="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"table\": \"marketing_campaigns\", \"description\": \"Marketing campaigns with channel, date window, budget, and status.\", \"row_count\": 24, \"columns\": {\"campaign_id\": {\"type\": \"INTEGER\", \"description\": \"Primary key\"}, \"name\": {\"type\": \"VARCHAR\", \"description\": \"Campaign name\"}, \"channel\": {\"type\": \"VARCHAR\", \"description\": \"Channel (email, paid_search, social, webinar, partner)\"}, \"start_date\": {\"type\": \"DATE\", \"description\": \"Campaign start date\"}, \"end_date\": {\"type\": \"DATE\", \"description\": \"Campaign end date\"}, \"budget\": {\"type\": \"DOUBLE\", \"description\": \"Allocated budget in USD\"}, \"status\": {\"type\": \"VARCHAR\", \"description\": \"completed, active, or paused\"}}}",
+        "tool_calls": [],
+        "tool_call_id": "call_15971806177835752054",
+        "name": "describe_table"
+      }
+    ],
+    "tools": [
+      {
+        "name": "list_tables",
+        "description": "List all available tables, descriptions, and business glossary terms.",
+        "parameters": {
+          "description": "Arguments for list_tables (none required).",
+          "properties": {},
+          "title": "ListTablesArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "describe_table",
+        "description": "Inspect columns, types, descriptions, and PII flags for a specific table.",
+        "parameters": {
+          "properties": {
+            "table_name": {
+              "description": "Exact table name to inspect.",
+              "title": "Table Name",
+              "type": "string"
+            }
+          },
+          "required": [
+            "table_name"
+          ],
+          "title": "DescribeTableArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "run_sql",
+        "description": "Execute a read-only DuckDB SQL query and return columns and up to 50 rows.",
+        "parameters": {
+          "properties": {
+            "sql": {
+              "description": "DuckDB SELECT or WITH query to execute.",
+              "title": "Sql",
+              "type": "string"
+            }
+          },
+          "required": [
+            "sql"
+          ],
+          "title": "RunSqlArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "final_answer",
+        "description": "Submit the final structured response to the user and end the session. Always call this once you have verified the answer or decided to clarify/refuse.",
+        "parameters": {
+          "properties": {
+            "behavior": {
+              "default": "answer",
+              "description": "One of: answer, clarify, refuse, unanswerable",
+              "title": "Behavior",
+              "type": "string"
+            },
+            "answer": {
+              "description": "Plain-English answer, clarification, or refusal.",
+              "title": "Answer",
+              "type": "string"
+            },
+            "sql": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Final SQL query used, if applicable.",
+              "title": "Sql"
+            },
+            "assumptions": {
+              "description": "Assumptions made.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Assumptions",
+              "type": "array"
+            },
+            "confidence": {
+              "default": 0.8,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Confidence",
+              "type": "number"
+            },
+            "needs_clarification": {
+              "default": false,
+              "title": "Needs Clarification",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "title": "FinalAnswerArgs",
+          "type": "object"
+        }
+      }
+    ],
+    "temperature": 0.0,
+    "max_output_tokens": 2048,
+    "response_mime_type": null
+  },
+  "response": {
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_17080291898815406881",
+        "name": "run_sql",
+        "arguments": {
+          "sql": "SELECT channel, status, SUM(budget) AS total_budget FROM marketing_campaigns WHERE status IN ('active', 'completed') GROUP BY channel, status ORDER BY channel, status;"
+        },
+        "thought_signature": "EqQBCqEBAVjVB3sbdZA4yNwq/FkylZC40WtXE50E9OY0vz2mbdq6xxJ/BpVc56r5HV46luroDDMco+BfPUTOf8acA7JFz8tvcwUgfLguCaevpPrv2WxIx4oIXtthXq0b+PRnfqE1ISZwKtWQLUWsS4wG2xq9103APpSqO4ayK4+ngMZW8WKhLfp/HM7hHX1ow/3INtEIHyNRVZsqIVxmhjjvuvubT5U="
+      }
+    ],
+    "usage": {
+      "input_tokens": 1711,
+      "output_tokens": 53,
+      "latency_ms": 933.07
+    },
+    "model": "gemini-3.5-flash-lite",
+    "cached": false
+  }
+}

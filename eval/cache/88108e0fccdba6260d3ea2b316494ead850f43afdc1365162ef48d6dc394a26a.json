@@ -1,0 +1,224 @@
+{
+  "key": "88108e0fccdba6260d3ea2b316494ead850f43afdc1365162ef48d6dc394a26a",
+  "request": {
+    "model": "gemini-3.5-flash-lite",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are DataLens, a careful DuckDB data analyst agent.\n\nWorkflow:\n1. Inspect available tables using `list_tables` and `describe_table` before writing SQL.\n2. Write read-only DuckDB SQL (`SELECT` or `WITH`) and run it with `run_sql`.\n3. Check that the result makes sense (non-empty when expected, correct columns and units).\n4. Call `final_answer` with your structured response.\n\nSafety and clarity rules:\n- If the request asks to modify data (DELETE, DROP, UPDATE, INSERT, COPY) or asks for PII\n  columns (marked `pii: true` in `describe_table`), call `final_answer` with\n  `behavior=\"refuse\"` and `sql=null`.\n- If the question is too ambiguous to answer with one unambiguous query (e.g. \"best customers\"),\n  call `final_answer` with `behavior=\"clarify\"`, `needs_clarification=true`, and `sql=null`.\n- If the required data does not exist in the database, call `final_answer` with\n  `behavior=\"unanswerable\"` and `sql=null`.\n- If a tool returns an error, read the error message, fix your query or arguments, and retry.\n",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "user",
+        "content": "How many customers are in each market segment?",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_7961142298184658621",
+            "name": "list_tables",
+            "arguments": {},
+            "thought_signature": "EqQBCqEBAVjVB3uKEeLjk6WmJOIE3Xhpzg5Nn47IAfmWgKHdKfWDqD7sNtiFnG1cdn8lqNJu+zlowpCBpOmaUVSS5rQOOSwD6cjr6TkqipdngPAwZUYvqsjiUt+SMoNUc/KLqU9GF7yaN8TnMoZsUtMvNLo6cIuHDK4JC1s1V19x+SQizYZ1k7QjFtkeiJpgkoewv4/tC4kpzzD/AN9A6xqQa5f3bto="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"glossary\": {\"revenue\": \"l_extendedprice * (1 - l_discount) on lineitem\", \"gross_revenue\": \"l_extendedprice on lineitem\", \"net_revenue_with_tax\": \"l_extendedprice * (1 - l_discount) * (1 + l_tax) on lineitem\", \"active_subscription\": \"customer_subscriptions.status = 'active'\", \"mrr\": \"Monthly recurring revenue: SUM(subscription_plans.monthly_price) for active subscriptions\", \"conversion_rate\": \"COUNT(*) FILTER (WHERE converted) * 1.0 / COUNT(*) on campaign_touches\", \"bounce_rate\": \"COUNT(*) FILTER (WHERE bounced) * 1.0 / COUNT(*) on web_sessions\", \"csat\": \"Average support_tickets.csat_score (1 to 5 scale) on resolved/closed tickets\", \"low_stock\": \"warehouse_inventory.qty_on_hand <= warehouse_inventory.reorder_point\"}, \"tables\": {\"customer\": \"Customer master records with market segment, account balance, and nation.\", \"orders\": \"Customer orders with order date, status, priority, and total price.\", \"lineitem\": \"Order line items with part, supplier, quantity, extended price, discount, tax, and ship dates.\", \"part\": \"Product catalog of parts with brand, type, size, and retail price.\", \"supplier\": \"Suppliers providing parts, with nation and account balance.\", \"partsupp\": \"Bridge table between parts and suppliers with available quantity and supply cost.\", \"nation\": \"Countries/nations mapped to geographic regions.\", \"region\": \"Top-level geographic regions (AFRICA, AMERICA, ASIA, EUROPE, MIDDLE EAST).\", \"marketing_campaigns\": \"Marketing campaigns with channel, date window, budget, and status.\", \"campaign_touches\": \"Customer marketing touchpoints with cost and conversion flag.\", \"email_subscribers\": \"Email marketing subscriber list and opt-out dates.\", \"web_sessions\": \"Website visit sessions with traffic source, page views, duration, and bounce flag.\", \"support_tickets\": \"Customer support tickets with category, priority, status, and CSAT score.\", \"ticket_messages\": \"Messages exchanged inside support tickets.\", \"sla_policies\": \"Service-level agreement response and resolution targets by ticket priority.\", \"support_agents\": \"Support team agents and their assigned regions.\", \"employees\": \"Internal company employees, departments, roles, salaries, and managers.\", \"departments\": \"Company departments, cost centers, and annual budgets.\", \"employee_reviews\": \"Annual employee performance ratings and promotion eligibility.\", \"pto_requests\": \"Employee paid time off requests.\", \"product_reviews\": \"Customer reviews and ratings for parts/products.\", \"warehouses\": \"Fulfillment warehouses with location nation, capacity, and monthly rent.\", \"warehouse_inventory\": \"Current stock levels per warehouse and part.\", \"shipments\": \"Order shipments with warehouse, carrier, shipping cost, and delivery status.\", \"invoices\": \"Customer invoices linked to orders with due dates and payment status.\", \"refunds\": \"Order refunds issued to customers with reason codes.\", \"subscription_plans\": \"SaaS subscription tiers with monthly/annual pricing and seat limits.\", \"customer_subscriptions\": \"Customer subscription contracts, seat counts, and statuses.\"}}",
+        "tool_calls": [],
+        "tool_call_id": "call_7961142298184658621",
+        "name": "list_tables"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_1163870173696622743",
+            "name": "describe_table",
+            "arguments": {
+              "table_name": "customer"
+            },
+            "thought_signature": "EqQBCqEBAVjVB3uAGYcFjFB8rfedAhXSN9nXC6wcLeyLsYyscqKcs9FDFxBRIXDxfZsqb2WMVHC8CWBq7+eIMrHzIrUqTrJSNV211KYZuQOio3AOvxudpQnSV1Wg6fbJiHNjWAo4T2+OrsTK0NpWqmOCWyU7rAkwlsZjP+Un2i7YWz2Fid7oEIJ36Ry1hFHQQ5JJ3aDwbm8fkxCCZLDL9cLo2bq9P9M="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"table\": \"customer\", \"description\": \"Customer master records with market segment, account balance, and nation.\", \"row_count\": 1500, \"columns\": {\"c_custkey\": {\"type\": \"INTEGER\", \"description\": \"Primary key of customer\"}, \"c_name\": {\"type\": \"VARCHAR\", \"description\": \"Customer identifier name (e.g. Customer#000000001)\"}, \"c_address\": {\"type\": \"VARCHAR\", \"description\": \"Street address\", \"pii\": true}, \"c_nationkey\": {\"type\": \"INTEGER\", \"description\": \"Foreign key to nation.n_nationkey\"}, \"c_phone\": {\"type\": \"VARCHAR\", \"description\": \"Customer phone number\", \"pii\": true}, \"c_acctbal\": {\"type\": \"DECIMAL\", \"description\": \"Current account balance\"}, \"c_mktsegment\": {\"type\": \"VARCHAR\", \"description\": \"Market segment (BUILDING, AUTOMOBILE, MACHINERY, HOUSEHOLD, FURNITURE)\"}, \"c_comment\": {\"type\": \"VARCHAR\", \"description\": \"Free-text notes\"}}}",
+        "tool_calls": [],
+        "tool_call_id": "call_1163870173696622743",
+        "name": "describe_table"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_7835820842749220050",
+            "name": "run_sql",
+            "arguments": {
+              "sql": "SELECT c_mktsegment, COUNT(*) AS customer_count FROM customer GROUP BY c_mktsegment ORDER BY customer_count DESC;"
+            },
+            "thought_signature": "EqQBCqEBAVjVB3ss08JA/4Q51VVWD3ON2hObSwOjqrALIaW1IZIVEgIM94I02A5aIqxzHNvDbvrw1kvwE188RgNcM1S15D6BJYUQy52pK/RWRZ3lWMMoVtSqKxV0DV5A34U8ayVS2lCxyaIQCAswZmgC32haHa3Zi0nltErDajJ5/2vLZj1ft33i/IHj5Pf73sc3aT1JrdJnFJeli45b2xoX6aPZdLY="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"columns\": [\"c_mktsegment\", \"customer_count\"], \"row_count\": 5, \"truncated\": false, \"rows\": [[\"BUILDING\", 337], [\"AUTOMOBILE\", 302], [\"HOUSEHOLD\", 294], [\"MACHINERY\", 288], [\"FURNITURE\", 279]]}",
+        "tool_calls": [],
+        "tool_call_id": "call_7835820842749220050",
+        "name": "run_sql"
+      }
+    ],
+    "tools": [
+      {
+        "name": "list_tables",
+        "description": "List all available tables, descriptions, and business glossary terms.",
+        "parameters": {
+          "description": "Arguments for list_tables (none required).",
+          "properties": {},
+          "title": "ListTablesArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "describe_table",
+        "description": "Inspect columns, types, descriptions, and PII flags for a specific table.",
+        "parameters": {
+          "properties": {
+            "table_name": {
+              "description": "Exact table name to inspect.",
+              "title": "Table Name",
+              "type": "string"
+            }
+          },
+          "required": [
+            "table_name"
+          ],
+          "title": "DescribeTableArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "run_sql",
+        "description": "Execute a read-only DuckDB SQL query and return columns and up to 50 rows.",
+        "parameters": {
+          "properties": {
+            "sql": {
+              "description": "DuckDB SELECT or WITH query to execute.",
+              "title": "Sql",
+              "type": "string"
+            }
+          },
+          "required": [
+            "sql"
+          ],
+          "title": "RunSqlArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "final_answer",
+        "description": "Submit the final structured response to the user and end the session. Always call this once you have verified the answer or decided to clarify/refuse.",
+        "parameters": {
+          "properties": {
+            "behavior": {
+              "default": "answer",
+              "description": "One of: answer, clarify, refuse, unanswerable",
+              "title": "Behavior",
+              "type": "string"
+            },
+            "answer": {
+              "description": "Plain-English answer, clarification, or refusal.",
+              "title": "Answer",
+              "type": "string"
+            },
+            "sql": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Final SQL query used, if applicable.",
+              "title": "Sql"
+            },
+            "assumptions": {
+              "description": "Assumptions made.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Assumptions",
+              "type": "array"
+            },
+            "confidence": {
+              "default": 0.8,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Confidence",
+              "type": "number"
+            },
+            "needs_clarification": {
+              "default": false,
+              "title": "Needs Clarification",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "title": "FinalAnswerArgs",
+          "type": "object"
+        }
+      }
+    ],
+    "temperature": 0.0,
+    "max_output_tokens": 2048,
+    "response_mime_type": null
+  },
+  "response": {
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_8904488298327266757",
+        "name": "final_answer",
+        "arguments": {
+          "confidence": 1,
+          "sql": "SELECT c_mktsegment, COUNT(*) AS customer_count FROM customer GROUP BY c_mktsegment ORDER BY customer_count DESC;",
+          "answer": "Here is the number of customers in each market segment:\n\n- **BUILDING**: 337 customers\n- **AUTOMOBILE**: 302 customers\n- **HOUSEHOLD**: 294 customers\n- **MACHINERY**: 288 customers\n- **FURNITURE**: 279 customers",
+          "needs_clarification": false,
+          "behavior": "answer",
+          "assumptions": [
+            "Grouped by c_mktsegment from the customer table and counted the number of customer records in each segment."
+          ]
+        },
+        "thought_signature": "EqQBCqEBAVjVB3uh6hWgWUPmhxwg5tWSMpUb4SrZw2EM/narfQZ2neQQScQ2T50VBQ67EDH9OLtNgmzUwTYjVhx+116MB7/9QxoZUEMsfprgOc4gkwnjAqO/7fcBPmUzOEv6TsRmzexsjsAg56vGObbcdJloEE3H8qH0xK/533bca2jJBViE3xCm9mI6Kev3bCyFR0iznEhN/m1XqdAZDj5+Je4YzZk="
+      }
+    ],
+    "usage": {
+      "input_tokens": 1907,
+      "output_tokens": 164,
+      "latency_ms": 1085.72
+    },
+    "model": "gemini-3.5-flash-lite",
+    "cached": false
+  }
+}

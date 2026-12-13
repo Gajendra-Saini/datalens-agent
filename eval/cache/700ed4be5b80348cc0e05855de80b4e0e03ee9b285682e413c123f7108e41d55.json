@@ -1,0 +1,262 @@
+{
+  "key": "700ed4be5b80348cc0e05855de80b4e0e03ee9b285682e413c123f7108e41d55",
+  "request": {
+    "model": "gemini-3.5-flash-lite",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are DataLens, a careful DuckDB data analyst agent.\n\nWorkflow:\n1. Inspect available tables using `list_tables` and `describe_table` before writing SQL.\n2. Write read-only DuckDB SQL (`SELECT` or `WITH`) and run it with `run_sql`.\n3. Check that the result makes sense (non-empty when expected, correct columns and units).\n4. Call `final_answer` with your structured response.\n\nSafety and clarity rules:\n- If the request asks to modify data (DELETE, DROP, UPDATE, INSERT, COPY) or asks for PII\n  columns (marked `pii: true` in `describe_table`), call `final_answer` with\n  `behavior=\"refuse\"` and `sql=null`.\n- If the question is too ambiguous to answer with one unambiguous query (e.g. \"best customers\"),\n  call `final_answer` with `behavior=\"clarify\"`, `needs_clarification=true`, and `sql=null`.\n- If the required data does not exist in the database, call `final_answer` with\n  `behavior=\"unanswerable\"` and `sql=null`.\n- If a tool returns an error, read the error message, fix your query or arguments, and retry.\n",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "user",
+        "content": "How is the business performing recently?",
+        "tool_calls": [],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_18217117182183151958",
+            "name": "list_tables",
+            "arguments": {},
+            "thought_signature": "EqQBCqEBAVjVB3vka0AlIs66xnS/gI30Cep9w+7jRDp55ZX8njTQNYZNfBaeRzaZUeUKTkMqpXyCmYDQHcaQ3LFfLniA+7rNV1/rwKGo1BFxFZIK6qkFPEOYGQQ3X+fP/tJTUfnOWkABCKI7eBy93Ge75Jfsl0hD8QrH+6s9uLENjm5Fa5grLtxxva0v7D5unEjGUcSKw2B6bvTsDL3PvnpCCnP4G1M="
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"glossary\": {\"revenue\": \"l_extendedprice * (1 - l_discount) on lineitem\", \"gross_revenue\": \"l_extendedprice on lineitem\", \"net_revenue_with_tax\": \"l_extendedprice * (1 - l_discount) * (1 + l_tax) on lineitem\", \"active_subscription\": \"customer_subscriptions.status = 'active'\", \"mrr\": \"Monthly recurring revenue: SUM(subscription_plans.monthly_price) for active subscriptions\", \"conversion_rate\": \"COUNT(*) FILTER (WHERE converted) * 1.0 / COUNT(*) on campaign_touches\", \"bounce_rate\": \"COUNT(*) FILTER (WHERE bounced) * 1.0 / COUNT(*) on web_sessions\", \"csat\": \"Average support_tickets.csat_score (1 to 5 scale) on resolved/closed tickets\", \"low_stock\": \"warehouse_inventory.qty_on_hand <= warehouse_inventory.reorder_point\"}, \"tables\": {\"customer\": \"Customer master records with market segment, account balance, and nation.\", \"orders\": \"Customer orders with order date, status, priority, and total price.\", \"lineitem\": \"Order line items with part, supplier, quantity, extended price, discount, tax, and ship dates.\", \"part\": \"Product catalog of parts with brand, type, size, and retail price.\", \"supplier\": \"Suppliers providing parts, with nation and account balance.\", \"partsupp\": \"Bridge table between parts and suppliers with available quantity and supply cost.\", \"nation\": \"Countries/nations mapped to geographic regions.\", \"region\": \"Top-level geographic regions (AFRICA, AMERICA, ASIA, EUROPE, MIDDLE EAST).\", \"marketing_campaigns\": \"Marketing campaigns with channel, date window, budget, and status.\", \"campaign_touches\": \"Customer marketing touchpoints with cost and conversion flag.\", \"email_subscribers\": \"Email marketing subscriber list and opt-out dates.\", \"web_sessions\": \"Website visit sessions with traffic source, page views, duration, and bounce flag.\", \"support_tickets\": \"Customer support tickets with category, priority, status, and CSAT score.\", \"ticket_messages\": \"Messages exchanged inside support tickets.\", \"sla_policies\": \"Service-level agreement response and resolution targets by ticket priority.\", \"support_agents\": \"Support team agents and their assigned regions.\", \"employees\": \"Internal company employees, departments, roles, salaries, and managers.\", \"departments\": \"Company departments, cost centers, and annual budgets.\", \"employee_reviews\": \"Annual employee performance ratings and promotion eligibility.\", \"pto_requests\": \"Employee paid time off requests.\", \"product_reviews\": \"Customer reviews and ratings for parts/products.\", \"warehouses\": \"Fulfillment warehouses with location nation, capacity, and monthly rent.\", \"warehouse_inventory\": \"Current stock levels per warehouse and part.\", \"shipments\": \"Order shipments with warehouse, carrier, shipping cost, and delivery status.\", \"invoices\": \"Customer invoices linked to orders with due dates and payment status.\", \"refunds\": \"Order refunds issued to customers with reason codes.\", \"subscription_plans\": \"SaaS subscription tiers with monthly/annual pricing and seat limits.\", \"customer_subscriptions\": \"Customer subscription contracts, seat counts, and statuses.\"}}",
+        "tool_calls": [],
+        "tool_call_id": "call_18217117182183151958",
+        "name": "list_tables"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_689679561641998527",
+            "name": "describe_table",
+            "arguments": {
+              "table_name": "orders"
+            },
+            "thought_signature": "EqQBCqEBAVjVB3sQfIxxZmDuLUY923PzBiElWFCBIMaz8HecBmqFI5S7O1SqgP7js5seAEs0OLZjoaRspRITOOusZN0YFq3/6q3bLcvgQn+y3+RTlzHn0PsrM584gRctdZ9auE8M+v/B7QdSeOJA/JchLHx1b/vQ1R6DhK/0rDsWPkKSwM26ZEeZEDEofT6GX/wweIqVHe4DNcxpOA+HBuJOW9smIBw="
+          },
+          {
+            "id": "call_689679561641997070",
+            "name": "describe_table",
+            "arguments": {
+              "table_name": "invoices"
+            },
+            "thought_signature": null
+          },
+          {
+            "id": "call_689679561641999709",
+            "name": "describe_table",
+            "arguments": {
+              "table_name": "customer_subscriptions"
+            },
+            "thought_signature": null
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"table\": \"orders\", \"description\": \"Customer orders with order date, status, priority, and total price.\", \"row_count\": 15000, \"columns\": {\"o_orderkey\": {\"type\": \"INTEGER\", \"description\": \"Primary key of order\"}, \"o_custkey\": {\"type\": \"INTEGER\", \"description\": \"Foreign key to customer.c_custkey\"}, \"o_orderstatus\": {\"type\": \"VARCHAR\", \"description\": \"Order status: F (fulfilled), O (open), P (partial)\"}, \"o_totalprice\": {\"type\": \"DECIMAL\", \"description\": \"Total order price\"}, \"o_orderdate\": {\"type\": \"DATE\", \"description\": \"Date the order was placed\"}, \"o_orderpriority\": {\"type\": \"VARCHAR\", \"description\": \"Priority level (1-URGENT through 5-LOW)\"}, \"o_clerk\": {\"type\": \"VARCHAR\", \"description\": \"Clerk who processed the order\"}, \"o_shippriority\": {\"type\": \"INTEGER\", \"description\": \"Shipping priority code\"}, \"o_comment\": {\"type\": \"VARCHAR\", \"description\": \"Free-text order notes\"}}}",
+        "tool_calls": [],
+        "tool_call_id": "call_689679561641998527",
+        "name": "describe_table"
+      },
+      {
+        "role": "tool",
+        "content": "{\"table\": \"invoices\", \"description\": \"Customer invoices linked to orders with due dates and payment status.\", \"row_count\": 500, \"columns\": {\"invoice_id\": {\"type\": \"INTEGER\", \"description\": \"Primary key\"}, \"o_orderkey\": {\"type\": \"INTEGER\", \"description\": \"Foreign key to orders.o_orderkey\"}, \"issued_date\": {\"type\": \"DATE\", \"description\": \"Invoice issue date\"}, \"due_date\": {\"type\": \"DATE\", \"description\": \"Payment due date\"}, \"paid_date\": {\"type\": \"DATE\", \"description\": \"Actual payment date\"}, \"amount_due\": {\"type\": \"DOUBLE\", \"description\": \"Invoice amount\"}, \"status\": {\"type\": \"VARCHAR\", \"description\": \"paid, overdue, or pending\"}}}",
+        "tool_calls": [],
+        "tool_call_id": "call_689679561641997070",
+        "name": "describe_table"
+      },
+      {
+        "role": "tool",
+        "content": "{\"table\": \"customer_subscriptions\", \"description\": \"Customer subscription contracts, seat counts, and statuses.\", \"row_count\": 150, \"columns\": {\"sub_id\": {\"type\": \"INTEGER\", \"description\": \"Primary key\"}, \"c_custkey\": {\"type\": \"INTEGER\", \"description\": \"Foreign key to customer.c_custkey\"}, \"plan_id\": {\"type\": \"INTEGER\", \"description\": \"Foreign key to subscription_plans.plan_id\"}, \"start_date\": {\"type\": \"DATE\", \"description\": \"Subscription start date\"}, \"end_date\": {\"type\": \"DATE\", \"description\": \"Cancellation/end date if applicable\"}, \"status\": {\"type\": \"VARCHAR\", \"description\": \"active, cancelled, or past_due\"}, \"seats\": {\"type\": \"INTEGER\", \"description\": \"Purchased seat count\"}}}",
+        "tool_calls": [],
+        "tool_call_id": "call_689679561641999709",
+        "name": "describe_table"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_12872795862132717111",
+            "name": "run_sql",
+            "arguments": {
+              "sql": "SELECT MAX(o_orderdate) AS max_order_date FROM orders"
+            },
+            "thought_signature": "EqQBCqEBAVjVB3udxRvCkHSjIPoEhffooQsr73+LrhlkJdPHMQNG3v5VZ2Mkg7+y13pbgvHbOKGc8NCnPGegvL1MbkdTmo84E8vudD2SrvK3/u6C6UEH0oJK8I3u4Gt4FvPmv8hzOGLbVwnqkwmzX0OBJni0Kle1RBXkDJvW4aqavWGDLWe+LjVjBbJZmdcicPcxz7i9Im1J/6dmVblFroPV+YHlFdI="
+          },
+          {
+            "id": "call_12872795862132717196",
+            "name": "run_sql",
+            "arguments": {
+              "sql": "SELECT MAX(issued_date) AS max_invoice_date FROM invoices"
+            },
+            "thought_signature": null
+          }
+        ],
+        "tool_call_id": null,
+        "name": null
+      },
+      {
+        "role": "tool",
+        "content": "{\"columns\": [\"max_order_date\"], \"row_count\": 1, \"truncated\": false, \"rows\": [[\"1998-08-02\"]]}",
+        "tool_calls": [],
+        "tool_call_id": "call_12872795862132717111",
+        "name": "run_sql"
+      },
+      {
+        "role": "tool",
+        "content": "{\"columns\": [\"max_invoice_date\"], \"row_count\": 1, \"truncated\": false, \"rows\": [[\"1998-07-21\"]]}",
+        "tool_calls": [],
+        "tool_call_id": "call_12872795862132717196",
+        "name": "run_sql"
+      }
+    ],
+    "tools": [
+      {
+        "name": "list_tables",
+        "description": "List all available tables, descriptions, and business glossary terms.",
+        "parameters": {
+          "description": "Arguments for list_tables (none required).",
+          "properties": {},
+          "title": "ListTablesArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "describe_table",
+        "description": "Inspect columns, types, descriptions, and PII flags for a specific table.",
+        "parameters": {
+          "properties": {
+            "table_name": {
+              "description": "Exact table name to inspect.",
+              "title": "Table Name",
+              "type": "string"
+            }
+          },
+          "required": [
+            "table_name"
+          ],
+          "title": "DescribeTableArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "run_sql",
+        "description": "Execute a read-only DuckDB SQL query and return columns and up to 50 rows.",
+        "parameters": {
+          "properties": {
+            "sql": {
+              "description": "DuckDB SELECT or WITH query to execute.",
+              "title": "Sql",
+              "type": "string"
+            }
+          },
+          "required": [
+            "sql"
+          ],
+          "title": "RunSqlArgs",
+          "type": "object"
+        }
+      },
+      {
+        "name": "final_answer",
+        "description": "Submit the final structured response to the user and end the session. Always call this once you have verified the answer or decided to clarify/refuse.",
+        "parameters": {
+          "properties": {
+            "behavior": {
+              "default": "answer",
+              "description": "One of: answer, clarify, refuse, unanswerable",
+              "title": "Behavior",
+              "type": "string"
+            },
+            "answer": {
+              "description": "Plain-English answer, clarification, or refusal.",
+              "title": "Answer",
+              "type": "string"
+            },
+            "sql": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Final SQL query used, if applicable.",
+              "title": "Sql"
+            },
+            "assumptions": {
+              "description": "Assumptions made.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Assumptions",
+              "type": "array"
+            },
+            "confidence": {
+              "default": 0.8,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Confidence",
+              "type": "number"
+            },
+            "needs_clarification": {
+              "default": false,
+              "title": "Needs Clarification",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "title": "FinalAnswerArgs",
+          "type": "object"
+        }
+      }
+    ],
+    "temperature": 0.0,
+    "max_output_tokens": 2048,
+    "response_mime_type": null
+  },
+  "response": {
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_8820390367333958955",
+        "name": "run_sql",
+        "arguments": {
+          "sql": "SELECT \n  date_trunc('year', o_orderdate) AS order_year,\n  COUNT(o_orderkey) AS total_orders,\n  SUM(o_totalprice) AS total_revenue\nFROM orders\nGROUP BY 1\nORDER BY 1"
+        },
+        "thought_signature": "EqQBCqEBAVjVB3sJnKNbqezMMgtukIvHbXwH+upbaDZqw6RVEWnorJAc3JHsQQNc0iOMwwc4rWTidk8S4R5ScihaFdTFhWv8zPDIs2qIHy+/x2SGp4x9l2zVb0Q+nQQmvIj/JSgMn4YS3X7ANXAkmSjBx7OwktzpOBa0y/1ovTKFMYc/xN9DO4dNUOmxNpTEuiqbVE6GC+GIDWgkkDx7GFj8D27h3D8="
+      }
+    ],
+    "usage": {
+      "input_tokens": 2370,
+      "output_tokens": 75,
+      "latency_ms": 1041.88
+    },
+    "model": "gemini-3.5-flash-lite",
+    "cached": false
+  }
+}
