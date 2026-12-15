@@ -65,7 +65,8 @@ def create_app(
     rate_limit_rpm: int = 60,
 ) -> FastAPI:
     """Create the DataLens FastAPI application."""
-    load_dotenv()
+    env_path = Path(__file__).resolve().parents[3] / ".env"
+    load_dotenv(dotenv_path=env_path, override=True)
     resolved_db = Path(db_path or os.environ.get("DATALENS_DB_PATH", "data/datalens.duckdb"))
     resolved_cat = Path(catalog_path or os.environ.get("DATALENS_CATALOG_PATH", "catalog.yaml"))
     resolved_defs = Path(definitions_path or (resolved_db.parent / "definitions.json"))
@@ -172,6 +173,7 @@ def create_app(
                     llm=_get_llm(),
                     question=req_body.question,
                     dispatcher=dispatcher,
+                    model=os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
                     turns=req_body.turns,
                     run_id=run_id,
                     session_memory=session_mem,
