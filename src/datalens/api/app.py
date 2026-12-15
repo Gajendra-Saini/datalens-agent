@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -64,6 +65,7 @@ def create_app(
     rate_limit_rpm: int = 60,
 ) -> FastAPI:
     """Create the DataLens FastAPI application."""
+    load_dotenv()
     resolved_db = Path(db_path or os.environ.get("DATALENS_DB_PATH", "data/datalens.duckdb"))
     resolved_cat = Path(catalog_path or os.environ.get("DATALENS_CATALOG_PATH", "catalog.yaml"))
     resolved_defs = Path(definitions_path or (resolved_db.parent / "definitions.json"))
